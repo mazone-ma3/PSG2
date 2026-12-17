@@ -11,4 +11,4 @@ Gemini/Grok(一部)と作成した1/60s前提のサウンドドライバです�
 
 ・C64(SID)(MOS6502) llvm-mos使用
 
-仕様・構想についてはspec.txtを参照してください、
+仕様・構想については[spec.txt](spec.txt)を参照してください、
