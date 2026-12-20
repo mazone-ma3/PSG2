@@ -11,6 +11,6 @@ Gemini/Grok(一部)と作成した1/60s前提のサウンドドライバです�
 
 ・[C64](C64)(SID)(MOS6502) llvm-mos使用
 
-・[PC98](PC98)(Z80) gcc-ia16使用
+・[PC98](PC98)(8086) gcc-ia16使用
 
 仕様・構想については[spec.txt](spec.txt)を参照してください、
