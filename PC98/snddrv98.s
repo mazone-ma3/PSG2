@@ -28,6 +28,7 @@
 
 	.equ SSG_PORT_ADDR, 0x0188
 	.equ SSG_PORT_DATA, 0x018A
+	.equ SSG_WAIT_COUNT, 8
 
 	.equ SSG_REG_MIXER, 0x07
 	.equ SSG_REG_VOL_A, 0x08
@@ -151,13 +152,32 @@ set_fm:
  * AX, DX を破壊（BX, CX, SI, DI は保持）
  * ------------------------------------------------------------------ */
 ssg_write_reg:
+	pushw	%cx
 	pushw	%ax
+
 	movw	$SSG_PORT_ADDR, %dx
 	out	%al, %dx
+
+	movw	$PORT_WAIT_05F, %dx
+	movw	$SSG_WAIT_COUNT, %cx
+	xorb	%al, %al
+.Lssg_wait_addr:
+	out	%al, %dx
+	loop	.Lssg_wait_addr
+
 	popw	%ax
 	movb	%ah, %al
 	movw	$SSG_PORT_DATA, %dx
 	out	%al, %dx
+
+	movw	$PORT_WAIT_05F, %dx
+	movw	$SSG_WAIT_COUNT, %cx
+	xorb	%al, %al
+.Lssg_wait_data:
+	out	%al, %dx
+	loop	.Lssg_wait_data
+
+	popw	%cx
 	ret
 
 /* AL = 次のミキサー値（AX, DX 破壊） */
