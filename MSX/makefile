@@ -1,7 +1,8 @@
 ﻿# --- 設定 ---
 TARGET   = main
 
-BINPATH=C:/WINAP/LLVM-Z80-23.1.5-r1-Windows-X64/bin/
+PREFIX=C:/WINAP/LLVM-Z80-23.1.7-r1-Windows-X64
+BINPATH=$(PREFIX)/bin/
 
 CC       = $(BINPATH)clang
 AS       = $(BINPATH)llvm-mc
@@ -13,7 +14,7 @@ CFLAGS   =  --target=z80 -Os
 
 ASFLAGS  =  -filetype=obj -triple=z80
 
-LIBPATH= C:/WINAP/LLVM-Z80-23.1.5-r1-Windows-X64/lib/z80/
+LIBPATH= $(PREFIX)/lib/z80/
 
 # 中間ファイル
 OBJS     = rom.o $(TARGET).o snddrv.o song_test.o

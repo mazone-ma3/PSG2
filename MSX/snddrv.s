@@ -556,6 +556,6 @@ work_init_template:
         .byte   0                       ; FADE_TIMER
         .byte   0                       ; FADE_ATT
         .byte   15                      ; FADE_MAX
-        .short  0                       ; SONG_BASE
-;        .byte   0                       ; SONG_REL(èâä˙âªÇµÇ»Ç¢)
 work_init_end:
+        .short  0                       ; SONG_BASE
+        .byte   0                       ; SONG_REL(èâä˙âªÇµÇ»Ç¢)
