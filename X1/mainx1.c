@@ -59,7 +59,7 @@ __asm__ volatile(
 	:
 	: "hl"
 );
-	for(i = 0; i < 500; ++i){
+/*	for(i = 0; i < 500; ++i){
 		wait_vsync();
 		snd_update();
 	}
@@ -79,6 +79,11 @@ __asm__ volatile(
 		wait_vsync();
 		snd_update();
 	}
+*/
 
+	for(;;){
+		wait_vsync();
+		snd_update();
+	}
 	return 0;
 }
