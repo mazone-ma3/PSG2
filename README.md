@@ -13,4 +13,8 @@ Gemini/Grok(一部)/Google AI検索と作成した1/60s前提のサウンドド�
 
 ・[PC-9801](PC98)(8086) gcc-ia16使用
 
+・[PC-8801](PC88)(Z80) llvm-z80使用
+
+・[X1](X1)(Z80) llvm-z80使用
+
 仕様・構想については[spec.txt](spec.txt)を参照してください。FMドライバはFMDRV3リポジトリに分けました。
