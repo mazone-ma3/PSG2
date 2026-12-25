@@ -33,7 +33,13 @@ static inline unsigned char inp(unsigned char port) {
 extern void snd_update(void);
 extern void snd_init_rel(void);
 extern void snd_stop(void);
+extern void snd_fade(void);
+extern void startint(void);
+extern void stopint(void);
+extern void hw_mute_all(void);
+
 extern const uint8_t song_test[];
+extern unsigned char IOADDR;
 
 void wait_vsync(void)
 {
@@ -44,6 +50,53 @@ void wait_vsync(void)
 __attribute__((optnone)) int main(void)
 {
 	int i;
+
+	IOADDR = 0x44;
+
+	outp(0x44, 0x00);
+	outp(0x45, 0x00);
+	outp(0x44, 0x00);
+	outp(0x45, 0x01);
+	outp(0x44, 0x00);
+	if(inp(0x45) != 1){
+//		printf("0x44 not found / ");
+	}else{
+		outp(0x44 ,0xff);
+		if(inp(0x45) == 0x01){
+//			printf("0x44 = OPNA / ");
+//			mem[WORK_PART] = 9;
+		}else{
+//			printf("0x44 = OPN / ");
+//			mem[WORK_PART] = 6;
+		}
+	}
+
+	outp(0xa8, 0x00);
+	outp(0xa9, 0x00);
+	outp(0xa8, 0x00);
+	outp(0xa9, 0x01);
+	outp(0xa8, 0x00);
+	if(inp(0xa9) != 1){
+//		printf("0xa8 not found\n");
+	}else{
+		outp(0xa8 ,0xff);
+		if(inp(0xa9) == 0x01){
+//			if(mem[WORK_PART] != 9){
+//				mem[WORK_IO]
+				IOADDR = 0xa8;
+//				mem[WORK_PART] = 9;
+//			}
+//			printf("0xa8 = OPNA\n");
+//		}else{
+//			if(mem[WORK_PART] == 0){
+//				mem[WORK_IO] = 0xa8;
+				IOADDR = 0xa8;
+//				mem[WORK_PART] = 6;
+//			}
+//			printf("0xa8 = OPN\n");
+		}
+	}
+
 //	snd_init_rel(song_test);
 __asm__ volatile(
 	"ld	hl,_song_test\n\t"
@@ -52,7 +105,10 @@ __asm__ volatile(
 	:
 	: "hl"
 );
-	for(i = 0; i < 500; ++i){
+
+	startint();
+
+/*	for(i = 0; i < 500; ++i){
 		wait_vsync();
 		snd_update();
 	}
@@ -71,7 +127,14 @@ __asm__ volatile(
 	for(i = 0; i < 500; ++i){
 		wait_vsync();
 		snd_update();
+	}*/
+
+	for(;;){
+		wait_vsync();
 	}
+
+	stopint();
+	hw_mute_all();
 
 	return 0;
 }
