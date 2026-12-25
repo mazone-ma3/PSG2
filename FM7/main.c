@@ -4,8 +4,8 @@ extern void snd_init_rel(void);
 extern void _snd_update(void);
 extern unsigned short song_test;
 
-#define disable() __asm__ volatile("orcc	#0x10\n");
-#define enable() __asm__ volatile("andcc	#0xef\n");
+#define disable() __asm__ volatile("orcc	#0x10\n\t");
+#define enable() __asm__ volatile("andcc	#0xef\n\t");
 
 #define submode (unsigned char *)0xfd12
 
@@ -13,7 +13,7 @@ static unsigned char timer_count = 0;
 
 void _snd_timer(void)
 {
-	if(timer_count++ >= 8){
+	if(++timer_count >= 8){
 		_snd_update();
 		timer_count = 0;
 	}
@@ -23,53 +23,53 @@ __attribute__((noinline)) void set_irq(void)
 {
 __asm__ volatile(
 
-"_TINIT:\n"
-	"orcc	#0x10\n"
-	"ldx		0xFFF8\n"
-	";cmpx	#_IRQET\n"
-	";beq		_TCLOSE\n"
-	"stx		_IRQJP\n"
-	"ldx		#_IRQET\n"
-	"stx		0x0FFF8\n"
+"_TINIT:\n\t"
+	"orcc	#0x10\n\t"
+	"ldx		0xFFF8\n\t"
+//	";cmpx	#_IRQET\n\t"
+//	";beq		_TCLOSE\n\t"
+	"stx		_IRQJP\n\t"
+	"ldx		#_IRQET\n\t"
+	"stx		0x0FFF8\n\t"
 
-	"lda		0xFD03\n"
-	"anda	#0x04\n"
-	"ora	#4\n"
-	"sta		0xFD02\n"
+	"lda		0xFD03\n\t"
+	"anda	#0x04\n\t"
+	"ora	#4\n\t"
+	"sta		0xFD02\n\t"
 
-"_TCLOSE:\n"
-	"bra	_ENDIRQ\n"
+"_TCLOSE:\n\t"
+	"bra	_ENDIRQ\n\t"
 );
 }
 
 __attribute__((noinline)) void reset_irq(void)
 {
 __asm__ volatile(
-	"orcc	#0x10\n"
-	"ldx		_IRQJP\n"
-	"stx		0xFFF8\n"
-	"bra	_ENDIRQ\n"
+	"orcc	#0x10\n\t"
+	"ldx		_IRQJP\n\t"
+	"stx		0xFFF8\n\t"
+	"bra	_ENDIRQ\n\t"
 
-"_IRQET:\n"
-	";rti\n"
-	";jmp		[_IRQJP]\n"
+"_IRQET:\n\t"
+//	";rti\n\t"
+//	";jmp		[_IRQJP]\n\t"
 
-	"pshs	D,X\n"
-	"lda		0xFD03\n"
-	"anda	#4\n"
-	"bne		_IRQRT\n"
+	"pshs	D,X\n\t"
+	"lda		0xFD03\n\t"
+	"anda	#4\n\t"
+	"bne		_IRQRT\n\t"
 
-	"jsr	_snd_timer\n"
+	"jsr	_snd_timer\n\t"
 
-"_IRQRT:\n"
-	"puls	D,X\n"
-	"rti\n"
-	"jmp		[_IRQJP]\n"
+"_IRQRT:\n\t"
+	"puls	D,X\n\t"
+	"rti\n\t"
+	"jmp		[_IRQJP]\n\t"
 
-"_IRQJP:	.space	2\n"
-"_TCOUNT:	.space	1\n"
-"_ENDIRQ:\n"
-	"andcc	#0xEF\n"
+"_IRQJP:	.space	2\n\t"
+"_TCOUNT:	.space	1\n\t"
+"_ENDIRQ:\n\t"
+	"andcc	#0xEF\n\t"
 );
 
 }
@@ -77,33 +77,33 @@ __asm__ volatile(
 __attribute__((noinline)) void timer_on(void)
 {
 __asm__ volatile(
-	"jmp	_SCAN\n"
-"_SUBOUT:\n"
-	".byte	16\n"
-	".space	1\n"
-	".word	_TMRCON\n"
-	".word	6\n"
-	".byte	2\n"
-"_TMRCON:\n"
-	".space	2\n"
-	".byte	0x3d\n"
-	".byte	0x89\n"	//RS 00011001
-	".byte	0x03\n"	//TC
-	".space	4\n"
-	".space	4\n"
+	"jmp	_SCAN\n\t"
+"_SUBOUT:\n\t"
+	".byte	16\n\t"
+	".space	1\n\t"
+	".word	_TMRCON\n\t"
+	".word	6\n\t"
+	".byte	2\n\t"
+"_TMRCON:\n\t"
+	".space	2\n\t"
+	".byte	0x3d\n\t"
+	".byte	0x89\n\t"	//RS 00011001
+	".byte	0x03\n\t"	//TC
+	".space	4\n\t"
+	".space	4\n\t"
 
-	".byte  0\n"
-	".byte  0\n"
-	".byte  0\n"
-	".byte  0\n"
+	".byte  0\n\t"
+	".byte  0\n\t"
+	".byte  0\n\t"
+	".byte  0\n\t"
 
-	".byte  0\n"
-	".byte  0\n"
-	".byte  0\n"
-	".byte  0\n"
-"_SCAN:\n"
-	"ldx	#_SUBOUT\n"
-	"jsr [0xFBFA]\n"
+	".byte  0\n\t"
+	".byte  0\n\t"
+	".byte  0\n\t"
+	".byte  0\n\t"
+"_SCAN:\n\t"
+	"ldx	#_SUBOUT\n\t"
+	"jsr [0xFBFA]\n\t"
 );
 }
 
