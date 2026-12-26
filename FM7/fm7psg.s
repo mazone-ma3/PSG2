@@ -44,7 +44,7 @@ CH_WAIT:        .byte   0, 0, 0         ; 残り待ちフレーム数 (3B)
 CH_LEN:         .byte   6, 6, 6         ; デフォルト音長 (3B)
 CH_INST:        .byte   0, 0, 0         ; 現在音色 (3B)
 CH_VOL:         .byte   14, 14, 14      ; 現在音量 (3B)
-PSG_MIXER:      .byte   0x3F            ; R#7 シャドウ（bit0..2: tone A..C 0=有効）
+PSG_MIXER:      .byte   0xBF            ; R#7 シャドウ（bit0..2: tone A..C 0=有効）
 FADE_MODE:      .byte   0               ; 0=なし, 1=フェード中, 2=完了
 FADE_SPEED:     .byte   1
 FADE_TIMER:     .byte   0
@@ -615,7 +615,7 @@ work_init_template:
         .byte   6, 6, 6                 ; CH_LEN
         .byte   0, 0, 0                 ; CH_INST
         .byte   14, 14, 14              ; CH_VOL
-        .byte   0x3F                    ; PSG_MIXER
+        .byte   0xBF                    ; PSG_MIXER
         .byte   0                       ; FADE_MODE
         .byte   1                       ; FADE_SPEED
         .byte   0                       ; FADE_TIMER
