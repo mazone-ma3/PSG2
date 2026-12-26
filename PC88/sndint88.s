@@ -3,7 +3,7 @@
 	.global TIMERB_FREQ
 	.extern _snd_update
 	.extern WRTSSG
-	.extern _IOADDR
+	.extern _fm_io_base
 
 	.text
 
@@ -18,8 +18,8 @@ _startint:
 	LD	A,5
 	;LD	(S.ILVL),A
 	OUT	(0xE4),A	;  CUT INT 5-7
-;	LD	A,3
-;	OUT	(0xE6),A	;  VRTC=ON;RTCLOCK=ON;USART=OFF
+	LD	A,3
+	OUT	(0xE6),A	;  VRTC=ON;RTCLOCK=ON;USART=OFF
 
 	LD C,0x32
 	IN A,(C)
@@ -60,14 +60,14 @@ _startint:
 
     xor     a
     out     (0xe6), a           ; 外部割り込みマスク全禁止（VRTCや1/600sの暴発を防ぐ）
-;    ld      a, 0x07
-;    out     (0xe4), a           ; 割り込みレベル 0?6 許可
+    ld      a, 0x07
+    out     (0xe4), a           ; 割り込みレベル 0?6 許可
 
 
 ;	POP DE
 ;	POP AF
 
-	LD	A,(_IOADDR)
+	LD	A,(_fm_io_base)
 	CP	0xA8
 	JR	Z,STTMB3
 
@@ -76,6 +76,9 @@ _startint:
 	IN	A,(C)
 	AND	0x7F
 	OUT	(C),A
+
+
+
 
 	jr	end
 
@@ -108,10 +111,21 @@ _stopint:
 inttmr:
 ;	di
 ;	halt
-	push	af
+    push    af
+    push    bc
+    push    de
+    push    hl
+    exx
+    ex      af, af'
+    push    af
+    push    bc
+    push    de
+    push    hl
+    push    ix
+    push    iy
 
 PLSET1:
-	push	de
+;	push	de
 	LD	E,0x38		; TIMER-OFF DATA
 	LD	A,0x27
 	CALL	WRTSSG		; TIMER-OFF
@@ -122,12 +136,23 @@ PLSET2:
 
 	call	_snd_update
 
-	LD	A,5
-	OUT	(0xE4),A	;CUT INT 5-7
+	LD	A,7
+	OUT	(0xE4),A
 
-	pop	de
-	pop	af
-	reti
+    pop     iy
+    pop     ix
+    pop     hl
+    pop     de
+    pop     bc
+    pop     af
+    ex      af, af'
+    exx
+    pop     hl
+    pop     de
+    pop     bc
+    pop     af
+    ei
+    reti
 
 	.section .data
 TIMERB_FREQ:

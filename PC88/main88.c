@@ -39,7 +39,7 @@ extern void stopint(void);
 extern void hw_mute_all(void);
 
 extern const uint8_t song_test[];
-extern unsigned char IOADDR;
+extern unsigned char fm_io_base;
 
 void wait_vsync(void)
 {
@@ -51,7 +51,7 @@ __attribute__((optnone)) int main(void)
 {
 	int i;
 
-	IOADDR = 0x44;
+	fm_io_base = 0x44;
 
 	outp(0x44, 0x00);
 	outp(0x45, 0x00);
@@ -83,14 +83,14 @@ __attribute__((optnone)) int main(void)
 		if(inp(0xa9) == 0x01){
 //			if(mem[WORK_PART] != 9){
 //				mem[WORK_IO]
-				IOADDR = 0xa8;
+				fm_io_base = 0xa8;
 //				mem[WORK_PART] = 9;
 //			}
 //			printf("0xa8 = OPNA\n");
 //		}else{
 //			if(mem[WORK_PART] == 0){
 //				mem[WORK_IO] = 0xa8;
-				IOADDR = 0xa8;
+				fm_io_base = 0xa8;
 //				mem[WORK_PART] = 6;
 //			}
 //			printf("0xa8 = OPN\n");

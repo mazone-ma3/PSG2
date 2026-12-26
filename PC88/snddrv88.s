@@ -30,7 +30,7 @@ FADE_ATT:       .byte   0
 FADE_MAX:       .byte   15
 SONG_BASE:      .short  0               ; 相対モード時の曲データ先頭アドレス
 SONG_REL:       .byte   0               ; 0=絶対アドレス, 1=曲先頭相対オフセット
-_IOADDR:			.byte	0x44
+_fm_io_base:			.byte	0x44
 
 ; =====================================================================
 ; コードセクション
@@ -44,7 +44,7 @@ _IOADDR:			.byte	0x44
         .globl  _snd_fade
         .globl  _hw_mute_all
 		.globl	WRTSSG
-		.globl	_IOADDR
+		.globl	_fm_io_base
 
         .extern _song_test
 
@@ -541,11 +541,11 @@ WRTSSG:
 ; =====================================================================
 ; FMレジスタ設定 OPNA/OPN
 ; set_fm2 拡張音源 set_fm 基本音源
-; 入力: _IOADDR , D = reg, E = value 破壊:A,C
+; 入力: _fm_io_base , D = reg, E = value 破壊:A,C
 ; =====================================================================
 
 set_fm2:
-	ld	a,(_IOADDR)
+	ld	a,(_fm_io_base)
 	cp	0x0A8
 	jr	nz,set_fm11
 	add	a,2
@@ -555,7 +555,7 @@ set_fm11:
 	jr	set_fm1
 
 set_fm:	; d = no, e = data
-	ld	a,(_IOADDR)
+	ld	a,(_fm_io_base)
 	ld	c,a
 
 set_fm1:
