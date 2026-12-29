@@ -21,6 +21,6 @@ License: MIT-0（表記不要・改造自由の叩き台）
 
 ・[MZ-1500](MZ1500)(Z80)(DCSG) llvm-z80使用
 
-・[Pyxe](PYXEL)　MMLコンバータで出力した--c-arrayの形式を再生します。
+・[Pyxel](PYXEL)　MMLコンバータで出力した--c-arrayの形式を再生します。
 
 仕様・構想については[spec.txt](spec.txt)を参照してください。FMドライバはFMDRV3リポジトリに分けました。
