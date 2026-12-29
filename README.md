@@ -1,5 +1,5 @@
 # PSG2
-PSG/SSG/SIDサウンドドライバ　MSX FM-7/77AV C64 PC-9801 PC-8801 X1
+PSG/SSG/SIDサウンドドライバ　MSX FM-7/77AV C64 PC-9801 PC-8801 X1 MZ-1500 Pyxel
 
 Gemini/Grok(一部)/Google AI検索と作成した1/60s前提のサウンドドライバです。 開発中です。BASICやOSからの起動では無くイメージへの直接組み込みを想定しています。簡単な機能のみです。実機での動作は未保証です。旧PSGリポジトリ等との互換性はありません。
 
@@ -20,5 +20,7 @@ License: MIT-0（表記不要・改造自由の叩き台）
 ・[X1](X1)(Z80) llvm-z80使用
 
 ・[MZ-1500](MZ1500)(Z80)(DCSG) llvm-z80使用
+
+・[Pyxe](PYXEL)　MMLコンバータで出力した--c-arrayの形式を再生します。
 
 仕様・構想については[spec.txt](spec.txt)を参照してください。FMドライバはFMDRV3リポジトリに分けました。
