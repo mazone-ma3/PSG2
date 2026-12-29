@@ -19,4 +19,6 @@ License: MIT-0（表記不要・改造自由の叩き台）
 
 ・[X1](X1)(Z80) llvm-z80使用
 
+・[MZ-1500](MZ1500)(Z80)(DCSG) llvm-z80使用
+
 仕様・構想については[spec.txt](spec.txt)を参照してください。FMドライバはFMDRV3リポジトリに分けました。
