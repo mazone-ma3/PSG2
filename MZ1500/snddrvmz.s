@@ -1,45 +1,46 @@
 ; =====================================================================
-; 3ch サウンドドライバ（MZ-1500 / SN76489 ベースライン / llvm-mc / Z80）
+; 6ch サウンドドライバ（MZ-1500 / SN76489 x2 拡張版 / llvm-mc / Z80）
 ; - IX/IY 不使用
-; - SoA（項目別配列）+ チャンネルループは BC = 0x00cc 維持
+; - SoA（項目別配列）+ チャンネルループは BC = 0x00cc 維持（C = 0..5）
 ; - 自前 SN76489 出力（BC/DE/HL 非破壊）
 ; - 音量は減衰値（0=最大, 15=消音）として SN76489 へ出力
 ; - 絶対アドレス（_snd_init）と曲先頭相対オフセット（_snd_init_rel）両対応
 ; =====================================================================
 
-        .equ    MAX_CH,         3
-        .equ    MZ1500_PSG_PORT, 0xE9   ; MZ-1500 PSG I/O ポート（環境に合わせて要確認）
-        .equ    PSG_VOL_MAX,    0       ; SN76489: 0 = 最大音量
-        .equ    PSG_VOL_MUTE,   15      ; SN76489: 15 = 消音
+        .equ    MAX_CH,             6
+        .equ    MZ1500_PSG_PORT,    0xF2    ; 1基目 SN76489 I/O ポート
+        .equ    MZ1500_PSG2_PORT,   0xF3    ; 2基目 SN76489 出力先（環境に合わせて要確認）
+        .equ    PSG_VOL_MAX,        0       ; SN76489: 0 = 最大音量
+        .equ    PSG_VOL_MUTE,       15      ; SN76489: 15 = 消音
 
         .include "com.inc"
 
 ; =====================================================================
-; ワークエリア（SoA：項目別連続配列）
+; ワークエリア（SoA：項目別連続配列・6ch）
 ; =====================================================================
         .section .data
 
-CH_PTR:         .short  0, 0, 0         ; 各chの seq_ptr (6B)
-CH_ACTIVE:      .byte   0, 0, 0         ; 0=停止, 1=再生中 (3B)
-CH_WAIT:        .byte   0, 0, 0         ; 残り待ちフレーム数 (3B)
-CH_LEN:         .byte   6, 6, 6         ; デフォルト音長 (3B)
-CH_INST:        .byte   0, 0, 0         ; 現在音色 (3B)
-CH_VOL:         .byte   14, 14, 14      ; 論理音量（0..15, 大きいほど大音量） (3B)
-CH_ATT_SHADOW:  .byte   15, 15, 15      ; 各chの現在減衰値シャドウ（0..15） (3B)
-FADE_MODE:      .byte   0               ; 0=なし, 1=フェード中, 2=完了
+CH_PTR:         .short  0, 0, 0, 0, 0, 0          ; 各chの seq_ptr (12B)
+CH_ACTIVE:      .byte   0, 0, 0, 0, 0, 0          ; 0=停止, 1=再生中 (6B)
+CH_WAIT:        .byte   0, 0, 0, 0, 0, 0          ; 残り待ちフレーム数 (6B)
+CH_LEN:         .byte   6, 6, 6, 6, 6, 6          ; デフォルト音長 (6B)
+CH_INST:        .byte   0, 0, 0, 0, 0, 0          ; 現在音色 (6B)
+CH_VOL:         .byte   14, 14, 14, 14, 14, 14    ; 論理音量（0..15, 大きいほど大音量） (6B)
+CH_ATT_SHADOW:  .byte   15, 15, 15, 15, 15, 15    ; 各chの現在減衰値シャドウ（0..15） (6B)
+FADE_MODE:      .byte   0                           ; 0=なし, 1=フェード中, 2=完了
 FADE_SPEED:     .byte   1
 FADE_TIMER:     .byte   0
-FADE_ATT:       .byte   0               ; フェードによる追加減衰量（0..15）
+FADE_ATT:       .byte   0                           ; フェードによる追加減衰量（0..15）
 FADE_MAX:       .byte   15
-SONG_BASE:      .short  0               ; 相対モード時の曲データ先頭アドレス
-SONG_REL:       .byte   0               ; 0=絶対アドレス, 1=曲先頭相対オフセット
+SONG_BASE:      .short  0                           ; 相対モード時の曲データ先頭アドレス
+SONG_REL:       .byte   0                           ; 0=絶対アドレス, 1=曲先頭相対オフセット
 
 ; =====================================================================
 ; コードセクション
 ; =====================================================================
         .section .text
 
-        .include "PSGTONE.INC"          ; SN76489 用 10bit 分周値テーブル（下位/上位順想定）
+        .include "PSGTONE.INC"
         .globl  _snd_init
         .globl  _snd_init_rel
         .globl  _snd_update
@@ -49,9 +50,9 @@ SONG_REL:       .byte   0               ; 0=絶対アドレス, 1=曲先頭相対オフセット
         .extern _song_test
 
 ; =====================================================================
-; 曲初期化（LDIR 一括初期化 + ストレート展開）
-; _snd_init     : 入力 HL = 曲データ先頭アドレス（絶対アドレス版: .s / --base）
-; _snd_init_rel : 入力 HL = 曲データ先頭アドレス（相対オフセット版: --rel）
+; 曲初期化（LDIR 一括初期化 + 6トラック展開）
+; _snd_init     : 入力 HL = 曲データ先頭アドレス（絶対アドレス版）
+; _snd_init_rel : 入力 HL = 曲データ先頭アドレス（相対オフセット版）
 ; =====================================================================
 _snd_init:
         push    af
@@ -85,15 +86,21 @@ snd_init_common:
         or      a
         jr      z, .Linit_mute
 
+        ld      a, b
+        cp      MAX_CH+1
+        jr      c, .Ltracks_ok
+        ld      b, MAX_CH
+.Ltracks_ok:
+
         ; Ch.0
         ld      e, (hl)
         inc     hl
         ld      d, (hl)
         inc     hl
         call    resolve_addr_de
-        ld      (CH_PTR), de
+        ld      (CH_PTR + 0), de
         ld      a, 1
-        ld      (CH_ACTIVE), a
+        ld      (CH_ACTIVE + 0), a
         dec     b
         jr      z, .Linit_mute
 
@@ -118,6 +125,42 @@ snd_init_common:
         ld      (CH_PTR + 4), de
         ld      a, 1
         ld      (CH_ACTIVE + 2), a
+        dec     b
+        jr      z, .Linit_mute
+
+        ; Ch.3
+        ld      e, (hl)
+        inc     hl
+        ld      d, (hl)
+        inc     hl
+        call    resolve_addr_de
+        ld      (CH_PTR + 6), de
+        ld      a, 1
+        ld      (CH_ACTIVE + 3), a
+        dec     b
+        jr      z, .Linit_mute
+
+        ; Ch.4
+        ld      e, (hl)
+        inc     hl
+        ld      d, (hl)
+        inc     hl
+        call    resolve_addr_de
+        ld      (CH_PTR + 8), de
+        ld      a, 1
+        ld      (CH_ACTIVE + 4), a
+        dec     b
+        jr      z, .Linit_mute
+
+        ; Ch.5
+        ld      e, (hl)
+        inc     hl
+        ld      d, (hl)
+        inc     hl
+        call    resolve_addr_de
+        ld      (CH_PTR + 10), de
+        ld      a, 1
+        ld      (CH_ACTIVE + 5), a
 
 .Linit_mute:
         call    _hw_mute_all
@@ -148,7 +191,7 @@ resolve_addr_de:
         ret
 
 ; =====================================================================
-; 60Hz 毎フレーム更新（ループ中は BC = 0x00cc を維持）
+; 60Hz 毎フレーム更新（ループ中は BC = 0x00cc を維持, C = 0..5）
 ; =====================================================================
 _snd_update:
         push    hl
@@ -192,12 +235,16 @@ _snd_update:
         ret
 
 ; =====================================================================
-; フェードアウト更新（FADE_ATT を 0 -> FADE_MAX へ増やして減衰）
+; フェードアウト更新（全6chへ減衰反映）
 ; =====================================================================
 update_fade:
         ld      hl, FADE_TIMER
         inc     (hl)
         ld      a, (FADE_SPEED)
+        or      a
+        jr      nz, .Lspeed_ok
+        ld      a, 1                    ; 0 指定時は最低 1 フレーム間隔にする
+.Lspeed_ok:
         cp      (hl)
         ret     nc
 
@@ -212,11 +259,19 @@ update_fade:
         ld      (FADE_ATT), a
 
         ld      bc, 0x0000
+.Lfade_ch_loop:
+        ld      hl, CH_ACTIVE
+        add     hl, bc
+        ld      a, (hl)
+        or      a
+        jr      z, .Lfade_next
         call    apply_vol_bc
+.Lfade_next:
         inc     c
-        call    apply_vol_bc
-        inc     c
-        jp      apply_vol_bc
+        ld      a, c
+        cp      MAX_CH
+        jr      c, .Lfade_ch_loop
+        ret
 
 .Lfade_done:
         ld      a, 2
@@ -279,29 +334,25 @@ decode_channel:
         jr      .Lset_wait
 
 ; --- note_on length ---
-; 想定:
-;   1バイト目 : NOTEL_MIN + note_id
-;   2バイト目 : 音長（1..255 フレーム; 0 指定時は 1 フレーム扱い）
 .Lnotel:
-        sub     a, NOTEL_MIN            ; A = note_id (0始まり想定)
+        sub     a, NOTEL_MIN            ; A = note_id
         ld      e, a
 
         ld      a, (hl)                 ; A = 長さ（フレーム数）
         inc     hl
         or      a
         jr      nz, .Lnotel_nz
-        inc     a                       ; 0 指定時は 1 に補正（dec a で 0 になるように）
+        inc     a
 .Lnotel_nz:
-        dec     a                       ; CH_WAIT へ入れる待ちフレーム数
+        dec     a
 
-        push    af                      ; 待ちフレーム数（A）を退避
+        push    af                      ; 待ちフレーム数を退避
         ld      a, e                    ; A = note_id
-        call    save_ptr                ; 更新後の HL（seq_ptr）を保存
+        call    save_ptr                ; DE 保持前提
         call    hw_set_note
         call    apply_vol_bc
         call    hw_key_on
         pop     af
-
         jr      .Lset_wait
 
 ; --- rest ---
@@ -431,53 +482,72 @@ apply_vol_bc:
         push    de
         ld      hl, CH_VOL
         add     hl, bc
-        ld      a, (hl)                 ; 0..15（大きいほど大音量）
+        ld      a, (hl)
         ld      hl, FADE_ATT
         sub     (hl)
         jr      nc, .Lhas_vol
-        xor     a                       ; 下限 0（無音側）
+        xor     a
 .Lhas_vol:
         and     0x0F
         ld      e, a
         ld      a, PSG_VOL_MUTE
-        sub     e                       ; 減衰値に変換: 0=最大, 15=消音
-        ld      (CH_ATT_SHADOW), a      ; ※必要なら配列化（下表参照）
+        sub     e                       ; 0=最大, 15=消音
+
+        push    hl
+        ld      hl, CH_ATT_SHADOW
+        add     hl, bc
+        ld      (hl), a
+        pop     hl
+
         call    write_ch_att_bc
         pop     de
         ret
 
-; チャンネル BC (0..2) の減衰値 A (0..15) を SN76489 音量コマンドへ変換して出力
-; 音量コマンド: Ch0=0x90, Ch1=0xB0, Ch2=0xD0 に下位4bit（減衰値）を合成
+; チャンネル BC (0..5) の減衰値 A (0..15) を SN76489 音量コマンドへ変換して出力
 write_ch_att_bc:
         and     0x0F
         ld      e, a
+        push    hl
+        ld      hl, ch_sub_lut
+        add     hl, bc
+        ld      l, (hl)
+        ld      h, 0
+        push    bc
+        ld      c, l
+        ld      b, 0
         ld      hl, sn76489_vol_cmd
         add     hl, bc
+        pop     bc
         ld      a, (hl)                 ; 0x90, 0xB0, 0xD0
+        pop     hl
         or      e
-        jp      WRTPSG
+        jp      out_psg_ch_bc
 
 ; =====================================================================
 ; SN76489 出力層（すべて BC 保持）
 ; =====================================================================
 _hw_mute_all:
-        ld      a, 0x9F                 ; Ch.0 消音 (0x90 | 0x0F)
-        call    WRTPSG
-        ld      a, 0xBF                 ; Ch.1 消音 (0xB0 | 0x0F)
-        call    WRTPSG
-        ld      a, 0xDF                 ; Ch.2 消音 (0xD0 | 0x0F)
-        jp      WRTPSG
+        push    bc
+        ld      bc, 0x0000
+.Lmute_loop:
+        ld      a, PSG_VOL_MUTE
+        call    write_ch_att_bc
+        inc     c
+        ld      a, c
+        cp      MAX_CH
+        jr      c, .Lmute_loop
+        pop     bc
+        ret
 
 hw_key_on:
-        ; SN76489 は音量レジスタで発音制御するため、現在の論理音量から再反映
         jp      apply_vol_bc
 
 hw_key_off:
-        ld      a, PSG_VOL_MUTE         ; 15 = 消音
+        ld      a, PSG_VOL_MUTE
         jp      write_ch_att_bc
 
 hw_set_note:
-        ; 入力: A = note_id, BC = ch (0..2)
+        ; 入力: A = note_id, BC = ch (0..5)
         add     a, a
         ld      e, a
         ld      d, 0
@@ -488,18 +558,27 @@ hw_set_note:
         inc     hl
         ld      d, (hl)                 ; 上位バイト（f9..f8）
 
-        push    bc                      ; ch 退避
+        push    bc                      ; ch (0..5) 退避
         push    de                      ; 分周値退避
 
-        ; 1バイト目: 1 [ch1 ch0] 0 [f3 f2 f1 f0]
+        ; チップ内 ch (0..2) を取得して 1バイト目生成: 1 [sub1 sub0] 0 [f3 f2 f1 f0]
+        ld      hl, ch_sub_lut
+        add     hl, bc
+        ld      l, (hl)
+        ld      h, 0
+        push    bc
+        ld      c, l
+        ld      b, 0
         ld      hl, sn76489_tone_cmd
         add     hl, bc
         ld      a, (hl)
-        ld      c, a
+        pop     bc
+
+        ld      l, a
         ld      a, e
         and     0x0F
-        or      c
-        call    WRTPSG
+        or      l
+        call    out_psg_ch_bc
 
         ; 2バイト目: 0 0 [f9 f8 f7 f6 f5 f4]
         pop     de                      ; E = 下位, D = 上位
@@ -518,9 +597,9 @@ hw_set_note:
         rlca
         rlca                            ; A = 00f9f8_0000
         or      e                       ; A = 00f9f8_f7f6f5f4
-        call    WRTPSG
+        call    out_psg_ch_bc
 
-        pop     bc                      ; ch 復帰
+        pop     bc                      ; ch (0..5) 復帰
         ret
 
 hw_set_inst:
@@ -528,38 +607,67 @@ hw_set_inst:
 
 hw_raw_write:
         ; 入力: A = 生コマンドバイト / 保持: BC, DE, HL
+        jp      out_psg_ch_bc
+
+; チャンネル BC (0..5) に応じてチップ0/チップ1へ送信（BC/DE/HL 保持）
+; チャンネル BC (0..5) に応じてチップ0/チップ1へ送信（BC/DE/HL 保持）
+out_psg_ch_bc:
+        push    hl
+        push    af
+        ld      hl, ch_chip_lut
+        add     hl, bc
+        ld      a, (hl)
+        or      a
+        jr      nz, .Lselect_chip2
+
+        pop     af
+        pop     hl
         jp      WRTPSG
 
+.Lselect_chip2:
+        pop     af
+        pop     hl
+        jp      WRTPSG2
+
 ; =====================================================================
-; 自前 SN76489 出力（MZ-1500 PSG I/O 直叩き）
-; 入力: A = 送信バイト / 保存: BC, DE, HL（破壊: AF のみ）
+; 自前 SN76489 出力（BC/DE/HL 非破壊）
 ; =====================================================================
 WRTPSG:
         out     (MZ1500_PSG_PORT), a
         ret
 
+WRTPSG2:
+        out     (MZ1500_PSG2_PORT), a
+        ret
+
 ; =====================================================================
-; テーブル・初期値テンプレート
+; テーブル・初期値テンプレート（6ch）
 ; =====================================================================
+ch_chip_lut:
+        .byte   0, 0, 0, 1, 1, 1        ; Ch.0..2 = Chip 0, Ch.3..5 = Chip 1
+
+ch_sub_lut:
+        .byte   0, 1, 2, 0, 1, 2        ; 各チップ内のトーンch番号 (0..2)
+
 sn76489_tone_cmd:
-        .byte   0x80, 0xA0, 0xC0        ; Ch.0, Ch.1, Ch.2 周波数ラッチコマンド
+        .byte   0x80, 0xA0, 0xC0        ; チップ内 ch 0, 1, 2 周波数ラッチ
 
 sn76489_vol_cmd:
-        .byte   0x90, 0xB0, 0xD0        ; Ch.0, Ch.1, Ch.2 音量コマンドベース
+        .byte   0x90, 0xB0, 0xD0        ; チップ内 ch 0, 1, 2 音量コマンド
 
 work_init_template:
-        .short  0, 0, 0                 ; CH_PTR
-        .byte   0, 0, 0                 ; CH_ACTIVE
-        .byte   0, 0, 0                 ; CH_WAIT
-        .byte   6, 6, 6                 ; CH_LEN
-        .byte   0, 0, 0                 ; CH_INST
-        .byte   14, 14, 14              ; CH_VOL
-        .byte   15, 15, 15              ; CH_ATT_SHADOW
-        .byte   0                       ; FADE_MODE
-        .byte   1                       ; FADE_SPEED
-        .byte   0                       ; FADE_TIMER
-        .byte   0                       ; FADE_ATT
-        .byte   15                      ; FADE_MAX
+        .short  0, 0, 0, 0, 0, 0          ; CH_PTR (12B)
+        .byte   0, 0, 0, 0, 0, 0          ; CH_ACTIVE (6B)
+        .byte   0, 0, 0, 0, 0, 0          ; CH_WAIT (6B)
+        .byte   6, 6, 6, 6, 6, 6          ; CH_LEN (6B)
+        .byte   0, 0, 0, 0, 0, 0          ; CH_INST (6B)
+        .byte   14, 14, 14, 14, 14, 14    ; CH_VOL (6B)
+        .byte   15, 15, 15, 15, 15, 15    ; CH_ATT_SHADOW (6B)
+        .byte   0                           ; FADE_MODE
+        .byte   1                           ; FADE_SPEED
+        .byte   0                           ; FADE_TIMER
+        .byte   0                           ; FADE_ATT
+        .byte   15                          ; FADE_MAX
 work_init_end:
-        .short  0                       ; SONG_BASE
-        .byte   0                       ; SONG_REL（初期化しない）
+        .short  0                           ; SONG_BASE
+        .byte   0                           ; SONG_REL（初期化しない）

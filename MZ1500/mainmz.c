@@ -94,7 +94,7 @@ void fade(unsigned char speed, unsigned char max)
 	DI();
 
 	register unsigned char ra __asm("a") = speed;
-	register unsigned char rb __asm("a") = max;
+	register unsigned char rb __asm("b") = max;
 
 __asm__ volatile(
 //	";ld	a,4\n\t"
@@ -139,7 +139,7 @@ __asm__ volatile(
 //	reset_int();
 
 	print_at(0, 11, "FADE");
-	fade(4,15);
+	fade(10,15);
 	for(i = 0; i < 500; ++i){
 		wait_vsync();
 //		snd_update();
